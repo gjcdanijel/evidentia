@@ -1,24 +1,16 @@
-<p align="center">
-  <img src="docs/images/logo.png" alt="Evidentia" width="360">
-</p>
+# Evidentia
 
-<h1 align="center">Evidentia</h1>
+**Automated student attendance using real-time face recognition.**
+Runs entirely on a single Raspberry Pi 4 — no internet required.
 
-<p align="center">
-  <b>Automated student attendance using real-time face recognition.</b><br>
-  Runs entirely on a single Raspberry Pi 4 — no internet required.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white" alt="Flask">
-  <img src="https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB" alt="React">
-  <img src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white" alt="Vite">
-  <img src="https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white" alt="MySQL">
-  <img src="https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white" alt="OpenCV">
-  <img src="https://img.shields.io/badge/dlib-008000" alt="dlib">
-  <img src="https://img.shields.io/badge/Raspberry%20Pi-A22846?logo=raspberrypi&logoColor=white" alt="Raspberry Pi">
-</p>
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
+![dlib](https://img.shields.io/badge/dlib-008000)
+![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-A22846?logo=raspberrypi&logoColor=white)
 
 ---
 
@@ -27,31 +19,17 @@
 **Evidentia** is a face-recognition attendance system built as a graduation
 thesis project. It replaces slow, easily-falsified manual roll-calls and paper
 sign-in sheets with a contactless process: a camera observes the room, faces are
-recognized in real time, and attendance is recorded automatically.
+recognized in real time, and attendance is recorded automatically —
+reliably and securely.
 
 The whole system — camera capture, recognition, database and web interface —
 runs on a single **Raspberry Pi 4**. In production the device becomes its own
 **Wi-Fi hotspot**, so a lecturer simply connects a phone or laptop and opens the
 app in a browser. No cloud, no external server, no internet connection needed.
 
-> This repository is a **portfolio showcase**. It documents the system and
-> includes a small standalone demo of the core recognition pipeline. The full
-> application source (Flask backend, React frontend, deployment) is kept private.
-
----
-
-## Screenshots
-
-<p align="center">
-  <img src="docs/images/dashboard.png" alt="Live dashboard" width="800"><br>
-  <i>Overview tab — live camera, daily summary and real-time detections.</i>
-</p>
-
-<p align="center">
-  <img src="docs/images/students.png" alt="Students" width="400">
-  <img src="docs/images/attendance.png" alt="Attendance sessions" width="400"><br>
-  <i>Students tab (left) and Attendance / sessions tab (right).</i>
-</p>
+> This repository presents the project at a high level. Screenshots, diagrams,
+> a demo of the recognition pipeline and the full source code are **available on
+> request** — the application source is kept private.
 
 ---
 
@@ -69,8 +47,6 @@ app in a browser. No cloud, no external server, no internet connection needed.
 ---
 
 ## How recognition works
-
-The recognition pipeline mirrors what the demo script illustrates:
 
 1. **Detection (HOG).** Each frame is scanned to locate faces using a
    Histogram of Oriented Gradients detector — a fast, classical computer-vision method.
@@ -92,16 +68,17 @@ model), while detection uses a classical HOG method.
 ## Architecture
 
 ```
-        ┌──────────────┐        Wi-Fi hotspot        ┌───────────────┐
-        │   Camera      │  ───►  Raspberry Pi 4  ◄───  │  Browser       │
-        │  (live feed)  │        (all-in-one)          │ (phone/laptop) │
-        └──────────────┘                              └───────────────┘
+        ┌──────────────┐        Wi-Fi hotspot        ┌────────────────┐
+        │    Camera     │  ───►  Raspberry Pi 4  ◄───  │    Browser      │
+        │  (live feed)  │        (all-in-one)          │ (phone/laptop)  │
+        └──────────────┘                              └────────────────┘
 
   Three layers:   capture ──► recognition ──► presentation
+
   Runs as three parallel threads so nothing blocks:
     • camera loop        (~30 FPS)   grabs frames
     • recognition loop   (~1–2 FPS)  detects + encodes + matches
-    • streaming loop      (~15 FPS)  pushes frames to the browser
+    • streaming loop     (~15 FPS)   pushes frames to the browser
 ```
 
 - **Backend:** Python + Flask (multi-threaded), WebSocket streaming, REST API.
@@ -111,45 +88,36 @@ model), while detection uses a classical HOG method.
 
 ---
 
-## Database schema
+## Data model
 
-Six related tables store people, their face encodings, students, sessions and
-attendance records.
+Attendance data is stored in six related MySQL tables:
 
-<p align="center">
-  <img src="docs/images/er-diagram.png" alt="ER diagram" width="760">
-</p>
-
----
-
-## Demo
-
-A minimal, standalone script that demonstrates the core recognition pipeline
-(HOG detection → 128-d encoding → distance matching) — independent of the full
-application.
-
-```bash
-cd demo
-pip install -r requirements.txt
-
-# put one reference photo per person in demo/known/ (e.g. ana.jpg, marko.jpg)
-python face_recognition_demo.py --known known --source 0        # webcam
-python face_recognition_demo.py --known known --source photo.jpg # single image
-```
-
-See [`demo/face_recognition_demo.py`](demo/face_recognition_demo.py).
+- **persons** — every known individual and their reference image path.
+- **face_encodings** — the 128-dimensional embeddings linked to a person.
+- **students** — student records (name, index number), optionally linked to a person.
+- **sessions** — lecture or exam sessions.
+- **attendance** — one confirmed presence per person per day.
+- **session_students** — the many-to-many link between exams and their students.
 
 ---
 
 ## Tech stack
 
-| Area        | Technologies                                              |
-|-------------|-----------------------------------------------------------|
-| Backend     | Python, Flask, flask-sock (WebSocket), REST               |
-| Frontend    | React, Vite                                               |
-| Database    | MySQL                                                      |
-| Computer vision | face_recognition, dlib, OpenCV, NumPy                 |
-| Hardware    | Raspberry Pi 4 + camera, Wi-Fi hotspot (offline)          |
+| Area            | Technologies                                        |
+|-----------------|-----------------------------------------------------|
+| Backend         | Python, Flask, flask-sock (WebSocket), REST         |
+| Frontend        | React, Vite                                         |
+| Database        | MySQL                                               |
+| Computer vision | face_recognition, dlib, OpenCV, NumPy               |
+| Hardware        | Raspberry Pi 4 + camera, Wi-Fi hotspot (offline)    |
+
+---
+
+## Demo & source
+
+A short demonstration of the recognition pipeline, screenshots of the
+application and additional technical details are **available on request**.
+The full source code (backend, frontend and deployment) is private.
 
 ---
 
@@ -157,6 +125,3 @@ See [`demo/face_recognition_demo.py`](demo/face_recognition_demo.py).
 
 Developed as a graduation thesis:
 *"Development of a system for automatic student attendance using face recognition."*
-
-The full source code is private; this repository is intended to present the
-project, its design and results.
